@@ -1,0 +1,15 @@
+[2025-10-29T11:12:14.644Z] Post created: id=2, title="Setup API Express", authorId=1
+[2025-10-29T11:14:13.749Z] Post created: id=3, title="Setup Blog Express", authorId=1
+[2025-10-29T11:59:22.601Z] Post created: id=4, title="test", authorId=34
+[2025-10-29T11:59:41.253Z] Post created: id=5, title="test2", authorId=34
+[2025-10-29T11:59:41.564Z] Post created: id=6, title="test2", authorId=34
+[2025-10-29T11:59:55.910Z] Post deleted: id=5
+[2025-10-29T12:00:54.120Z] Post deleted: id=6
+[2025-10-29T12:01:08.516Z] Server stopping
+[2025-10-29T12:01:08.519Z] Server stopped
+[2025-10-29T12:04:12.256Z] Server restarted
+[2025-10-29T12:04:21.297Z] Server stopping
+[2025-10-29T12:04:21.299Z] Server stopped
+[2025-10-29T12:04:24.664Z] Server restarted
+[2025-10-29T12:05:24.748Z] Server stopping
+[2025-10-29T12:05:24.750Z] Server stopped
