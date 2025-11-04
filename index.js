@@ -1,6 +1,5 @@
 import "dotenv/config";
 import express from 'express';
-import {PrismaClient}  from '@prisma/client';
 
 import fs from "node:fs/promises";
 
@@ -8,6 +7,9 @@ import swaggerJSDoc from "swagger-jsdoc";
 import swaggerUi from "swagger-ui-express";
 
 import path from "node:path";
+
+import usersRouter from './routes/usersRouter.js';
+import postsRouter from './routes/postsRouter.js';
 
 const LOG_FILE = path.resolve(process.cwd(), "blog_activity.log");
 
@@ -31,13 +33,8 @@ async function logActivity(message) {
 //       await prisma.$disconnect();
 //     }
 // }
-
-const prisma = new PrismaClient();
-
 const app = express();
-
 app.use(express.json());
-
 /* ----------------------- Swagger setup ----------------------- */
 const PORT = Number(process.env.PORT) || 5004;
 
@@ -176,145 +173,13 @@ app.use("/docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
 /* --------------------------- Routes --------------------------- */
 
-
-
-
-
 app.get("/", (_req, res) => res.json({ message: "Welcome to Prisma Blog API" }));
 
-
 // Users
-app.post("/users", async (req, res) => {
-    try {
-      const { username, email, password } = req.body || {};
-      if (!username || !email || !password)
-        return res.status(400).json({ error: "username, email, password are required" });
-  
-      const user = await prisma.user.create({
-        data: { username, email, password },
-        select: { id: true, username: true, email: true, createdAt: true },
-      });
-      res.status(201).json(user);
-    } catch (err) {
-      if (err?.code === "P2002") return res.status(409).json({ error: "User with this email already exists" });
-      console.error(err);
-      res.status(500).json({ error: "Failed to create user" });
-    }
-  });
-
-  app.get("/users/:id", async (req, res) => {
-    try {
-      const id = Number(req.params.id);
-      if (Number.isNaN(id)) return res.status(400).json({ error: "Invalid user id" });
-  
-      const user = await prisma.user.findUnique({
-        where: { id },
-        select: { id: true, username: true, email: true, createdAt: true },
-      });
-      if (!user) return res.sendStatus(404);
-      res.json(user);
-    } catch (err) {
-      console.error(err);
-      res.status(500).json({ error: "Failed to fetch user" });
-    }
-  });
+app.use("/users", usersRouter);
 
   // Posts
-app.post("/posts", async (req, res) => {
-  try {
-    const { title, content, authorId } = req.body || {};
-    if (!title || authorId == null) return res.status(400).json({ error: "title and authorId are required" });
-
-    const post = await prisma.post.create({
-      data: { title, content: content ?? "", authorId: Number(authorId) },
-      include: { author: { select: { id: true, username: true, email: true } } },
-    });
-
-    await logActivity(`Post created: id=${post.id}, title="${post.title}", authorId=${post.authorId}`);
-
-
-    res.status(201).json(post);
-  } catch (err) {
-    if (err?.code === "P2003") return res.status(400).json({ error: "Invalid authorId" });
-    console.error(err);
-    res.status(500).json({ error: "Failed to create post" });
-  }
-});
-
-app.get("/posts", async (_req, res) => {
-  try {
-    const posts = await prisma.post.findMany({
-      orderBy: { id: "desc" },
-      select: { id: true, title: true, content: true, authorId: true, createdAt: true },
-    });
-    res.json(posts);
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: "Failed to fetch posts" });
-  }
-});
-
-app.get("/posts/:id", async (req, res) => {
-  try {
-    const id = Number(req.params.id);
-    if (Number.isNaN(id)) return res.status(400).json({ error: "Invalid post id" });
-
-    const post = await prisma.post.findUnique({
-      where: { id },
-      include: { author: { select: { id: true, username: true, email: true } } },
-    });
-    if (!post) return res.sendStatus(404);
-    res.json(post);
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: "Failed to fetch post" });
-  }
-});
-
-app.put("/posts/:id", async (req, res) => {
-  try {
-    const id = Number(req.params.id);
-    if (Number.isNaN(id)) return res.status(400).json({ error: "Invalid post id" });
-
-    const { title, content } = req.body || {};
-    if (title == null && content == null)
-      return res.status(400).json({ error: "Provide title and/or content" });
-
-    const updated = await prisma.post.update({
-      where: { id },
-      data: { ...(title != null ? { title } : {}), ...(content != null ? { content } : {}) },
-      select: { id: true, title: true, content: true, authorId: true, updatedAt: true },
-    });
-    res.json(updated);
-  } catch (err) {
-    if (err?.code === "P2025") return res.sendStatus(404);
-    console.error(err);
-    res.status(500).json({ error: "Failed to update post" });
-  }
-});
-
-app.delete("/posts/:id", async (req, res) => {
-  try {
-    const id = Number(req.params.id);
-    if (Number.isNaN(id)) return res.status(400).json({ error: "Invalid post id" });
-    await prisma.post.delete({ where: { id } });
-    await logActivity(`Post deleted: id=${id}`);
-    res.send({ message: `Post with ID ${id} deleted` }).status(204);
-
-  } catch (err) {
-    if (err?.code === "P2025") return res.sendStatus(404);
-    console.error(err);
-    res.status(500).json({ error: "Failed to delete post" });
-  }
-});
-
-
-app.get('/users', async (req, res)=>{
-    console.log("Response from /users");
-    let data = await prisma.user.findMany();
-    res.send(data);
-})
-
+app.use("/posts", postsRouter);
 // app.get('/schools', async (req, res)=>{
 //     console.log("Response from /schools");
 //     let data = await prisma.school.findMany();
